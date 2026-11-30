@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 dorian98Y
 """Stage 2/2 — 用 p_IRF 对 cube 做逐像素相量校正。
 
 输入：solve_pirf.py 产出的 .npz + 一个或多个 cube .sdt

@@ -179,4 +179,5 @@ python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
 
 ## 许可证
 
-代码 MIT，见 `LICENSE`。`data/` 下的实验数据仅授权用于复现本包结果；其他用途请先联系作者。
+代码 **Apache-2.0**，见 `LICENSE`（含显式专利授权；再分发时保留 `NOTICE`，修改过的文件需标注）。
+`data/` 下的实验数据仅授权用于复现本包结果；其他用途请先联系作者。

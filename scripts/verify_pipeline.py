@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 dorian98Y
 """验证 solve_pirf / apply_pirf 的契约与数值（可独立跑，不需要改动被测代码）。
 
 四类检查

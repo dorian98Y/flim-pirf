@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 dorian98Y
 """相图输出（stage 3）：原始 vs p_IRF 修正后
 
 图元与配色沿用组里既有的相量密度图（FLIM_Exports/animal_hist/plot_phasor_density.py）：

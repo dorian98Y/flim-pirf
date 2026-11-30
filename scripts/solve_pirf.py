@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 dorian98Y
 """Stage 1/2 — 从已知寿命的参考样品解出仪器相量 p_IRF。
 
 输入：一个 .sdt（参考样品，单指数、寿命已知）
