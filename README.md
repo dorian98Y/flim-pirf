@@ -177,6 +177,24 @@ python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
 - 已实测：Linux + Python 3.12 与 Windows 11 + Python 3.12 均为 15/15 PASS，
   三段数值逐位一致（`p_IRF=+0.638353+0.708662i`，τφ 2995.4 / 3360.2 ps）。
 
+## 引用
+
+若在论文或报告中使用了本工具，请按软件引用（版本号请写实际使用的 tag）：
+
+```bibtex
+@software{flim_pirf,
+  title   = {flim-pirf: p\_IRF phasor correction for FLIM},
+  author  = {dorian98Y},
+  year    = {2026},
+  version = {1.0.0},
+  url     = {https://github.com/dorian98Y/flim-pirf},
+  note    = {Apache-2.0}
+}
+```
+
+GB/T 7714：dorian98Y. flim-pirf: p_IRF 相量矫正工具（版本 1.0.0）[CP/OL]. 2026-11-30
+[2026-11-30]. https://github.com/dorian98Y/flim-pirf.
+
 ## 许可证
 
 代码 **Apache-2.0**，见 `LICENSE`（含显式专利授权；再分发时保留 `NOTICE`，修改过的文件需标注）。
