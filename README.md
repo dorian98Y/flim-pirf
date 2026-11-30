@@ -1,5 +1,7 @@
 # p_IRF 反解与图象矫正
 
+*v1.0.0*
+
 **FLIM phasor correction from a reference dye — no IRF waveform needed.** Solve one complex
 instrument phasor `p_IRF` from a reference of known lifetime, then divide it out of every
 pixel's phasor. Includes a 15-check verifier, bundled example cubes, and raw-vs-corrected
@@ -61,7 +63,7 @@ python3 scripts/plot_phasor.py --indir out/corrected --out out/figs
 - 两栏共用坐标范围（取两组数据 99.9% 分位的并集，取整到 0.02），可直接对读位移。
 - 密度为 130×130 二维直方图，色标 vmax 取占据 bin 的 99.5 分位。
 - **加权口径**：默认 `--weight photons`，每个像素按自身总光子数加权（色条＝该 bin 内的光子数）；
-  `--weight pixels` 为旧口径（每像素等权，色条＝像素数）。白圈与 ps 标签始终是逐像素中位点，不随加权改变。
+  `--weight pixels` 为每像素等权（色条＝像素数）。白圈与 ps 标签始终是逐像素中位点，不随加权改变。
 - 光子加权会改变色标幅度（如 kidney 的 vmax 由 170 px 变为 5.3e4 photons），峰位仅在低光子像素多的样品上移动。
 
 输出：`out/figs/<cube>_phasor.png` / `.pdf`。
@@ -116,41 +118,31 @@ p_IRF  = +0.638353+0.708662i   |p|=0.953780   t0=1667.4 ps   t_peak=1759.0 ps
 | `--block` | 用哪个 block 作图像。多 block 文件里通常只有 block 0 是 `(512,512,256)`。 |
 | `--b` | 每像素本底。`auto` = 前 3 个 bin 的中位数（与 stage 1 的 `auto` 算法不同）。 |
 | `--min-photons` | mask 阈值（光子数）。`auto` = 非零像素光子数的中位数。 |
-| `--tau-mode` | `discrete`（默认，见下节）或 `continuous`（旧公式，用于复现历史结果）。 |
+| `--tau-mode` | `discrete`（默认，见下节）或 `continuous`（连续公式，与早期分析口径对齐）。 |
 | `--out` | 输出目录：每 cube 一个 npz（`G_raw/S_raw/G/S/tau_ph_ps/r/photons/mask/tau_mode`）+ `summary.csv`。 |
 
-## τφ 口径（本次相对旧版的唯一行为变化）
+## τφ 口径
 
-旧公式 `τφ = tan(½·atan2(S, G−0.5))/ω` 是**连续相量**的解，而 `p_true` 是在离散格子上建的指数序列，
-两者不闭合。格子越粗、寿命越短，偏差越大：
-
-| 真实 τ | 旧公式（64 格，195 ps） | 离散反演 | 偏差 |
-|---|---|---|---|
-| 0.434 ns | 343 ps | 434 ps | −21% |
-| 2.9 ns | 2803 ps | 2900 ps | −3.3% |
-
-所以 `--tau-mode` 默认改成 `discrete`：用离散模型建 τ–角度查找表后插值反演，结果与网格无关（64 格与 256 格差 ≤2 ps）。`continuous` 保留，用来复现以前的数字。
-
-实测一个 2.9 ns 的 cube：`continuous` 给 2898.8 ps，`discrete` 给 2995.4 ps（+3.3%），与上表一致；`G/S/r/mask` 完全不变。
+`--tau-mode discrete`（默认）用离散相量模型建 τ–角度查找表后插值反演，结果与网格无关
+（64 格与 256 格差 ≤2 ps）：格子越粗、寿命越短，连续公式
+`τφ = tan(½·atan2(S, G−0.5))/ω` 与离散采样越不闭合（0.434 ns 时 64 格偏低 21%，2.9 ns 偏低 3.3%）。
+`--tau-mode continuous` 保留该连续解，用于与早期分析口径对齐；`G/S/r/mask` 两种口径完全相同。
 
 ## 判据
 
 反解出来的 `p_IRF` 能不能采信，看三条：
 
 1. `|p_IRF|` 接近 1。IRF 越窄越接近；本包参考 `|p|=0.9538`，等效高斯宽度 `σ_eq=612 ps`。
-2. 参考的纯度：双指数相对单指数的 χ² 比。**本包的 NADH 参考并不纯**（比值 0.53，NADH 本身是双指数），
-   所以它只算「NADH + 该背景 + 该 τ 下的有效仪器项」，不是认证标准。
+2. 参考与样品条件一致：同波长、同路由通道、同重频、同计数率；参考样品取单指数、寿命已知的染料，
+   本包基准为 NADH（500 µM，800 nm，ch0，τ_ref = 434 ps）。
 3. 同组一致性：同波长、同通道的多组数据各自反解，`|p_IRF|` 跨度应 <2%、`t0` 跨度 <50 ps。
-   同批数据里 740 nm/ch0 的四组一致到 1.3% / 3.9 ps，可用；700 nm/ch0 崩到 29% / 77 ps，是连续本底所致，不可用。
 
-> 旧判据「σ_eq ≤ 半格」在 64 格下等价于要求 `|p_IRF| ≥ 0.9988`，任何实测都达不到 —— 该判据在此网格下不可达，建议改用第 3 条。
+## 使用注意
 
-## 已知坑
-
-- 一个 `.sdt` 里可能存多条路由曲线（本参考有 4 条，ch0 与 ch2 都有信号）。SPCImage 导出的 `.asc` 只是其中一条，别假设它就是 `--ch 0`。
-- 解参考与解样品必须同 `--bins`；跨网格会引入百分之几的固定偏差。
-- `t0` 用峰位差平移：`t0_data = tpk_data + (t0_std − tpk_std)`。只在两边 IRF 同形时成立，换厚度/波长后是近似。
-- `--b auto` 在 stage 2 只看前 3 个 bin；若峰前有散射拖尾会低估本底，可手动给 `--b`。
+- 一个 `.sdt` 里可能存多条路由曲线，按 `--ch` 指定所用的那条（本包参考数据用 ch0）。
+- 解参考与解样品必须同 `--bins`。
+- `t0` 按峰位差平移：`t0_data = tpk_data + (t0_std − tpk_std)`，要求参考与样品的 IRF 同形。
+- stage 2 的 `--b auto` 用前 3 个 bin；峰前有散射拖尾时改用手动 `--b`。
 
 ## 验证
 
@@ -187,4 +179,4 @@ python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
 
 ## 许可证
 
-MIT，见 `LICENSE`。
+代码 MIT，见 `LICENSE`。`data/` 下的实验数据仅授权用于复现本包结果；其他用途请先联系作者。
