@@ -1,94 +1,109 @@
-# p_IRF 反解与图象矫正
+# p_IRF retrieval and image correction
 
-*v1.0.0*
+*v1.0.0* · **English** | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md)
 
 **FLIM phasor correction from a reference dye — no IRF waveform needed.** Solve one complex
 instrument phasor `p_IRF` from a reference of known lifetime, then divide it out of every
 pixel's phasor. Includes a 15-check verifier, bundled example cubes, and raw-vs-corrected
 phasor figures. Python ≥3.9, dependencies: `numpy`, `sdtfile`, `matplotlib`.
 
-两段式：**stage 1** 从已知寿命的参考样品解出仪器相量 `p_IRF`；**stage 2** 用它把每个像素的相量除掉，得到矫正后的 G/S、`τφ`、离弧距离 `r`。
+Two stages: **stage 1** solves the instrument phasor `p_IRF` from a reference sample of known
+lifetime; **stage 2** divides it out of every pixel's phasor to obtain corrected G/S, `τφ`,
+and the distance from the universal semicircle `r`.
 
 ```
-scripts/solve_pirf.py      解 p_IRF  → npz
-scripts/apply_pirf.py      读 npz，逐像素矫正 cube → npz + summary.csv
-scripts/verify_pipeline.py 15 项自检（合成数据 + 真实 cube 的恒等式）
-data/nadh_ref.sdt          参考样品：NADH / 500 µm / 800 nm / ch0，md5 4894addb
+scripts/solve_pirf.py      solve p_IRF  → npz
+scripts/apply_pirf.py      read npz, correct each pixel of a cube → npz + summary.csv
+scripts/verify_pipeline.py 15 self-checks (synthetic data + identities on the real cubes)
+data/nadh_ref.sdt          reference sample: NADH / 500 µm / 800 nm / ch0, md5 4894addb
 ```
 
-## 依赖
+## Requirements
 
 ```bash
-pip install numpy sdtfile          # verify_pipeline 只用 numpy，不需要 scipy
+pip install numpy sdtfile          # verify_pipeline needs only numpy, not scipy
 python3 --version                  # 3.9+
 ```
 
-`sdtfile` 读 Becker & Hickl `.sdt`。若系统 python 与 `pip` 不是同一个解释器（常见于 venv），
-用 `python3 -m pip install sdtfile` 或把 site-packages 加进 `PYTHONPATH`。
+`sdtfile` reads Becker & Hickl `.sdt` files. If your system `python` and `pip` point to
+different interpreters (common with venvs), use `python3 -m pip install sdtfile` or add the
+site-packages directory to `PYTHONPATH`.
 
+## Running on Windows
 
-## Windows 上运行
-
-1. 装 **Python 3.10+**（<https://www.python.org/downloads/windows/>），安装时勾选 **Add python.exe to PATH**。
-   不要用 Microsoft Store 的 `python` 别名（会弹商店）；若已装却仍提示找不到，去
-   设置 → 应用 → 高级应用设置 → 应用执行别名，把 `python.exe`/`python3.exe` 关掉。
-2. 解压到纯英文路径，例如 `D:\flim_pirf`（避免 OneDrive 同步目录与中文路径）。
-3. 双击 **`run_all.bat`**，或右键 `run_all.ps1` → 使用 PowerShell 运行：
+1. Install **Python 3.10+** from <https://www.python.org/downloads/windows/> and tick
+   **Add python.exe to PATH** during setup. Do not use the Microsoft Store `python` alias
+   (it opens the Store). If Python is installed but still not found, go to Settings → Apps →
+   Advanced app settings → App execution aliases and turn off `python.exe` / `python3.exe`.
+2. Unzip into an ASCII-only path such as `D:\flim_pirf` (avoid OneDrive-synced folders and
+   non-ASCII paths).
+3. Double-click **`run_all.bat`**, or right-click `run_all.ps1` → Run with PowerShell:
 
    ```
    powershell -ExecutionPolicy Bypass -File .\run_all.ps1
    ```
 
-   首次会自动 `pip install numpy sdtfile`。输出在 `out\`（`pirf.npz`、`corrected\`、`verify\`）。
+   The first run installs `numpy` and `sdtfile` automatically. Outputs go to `out\`
+   (`pirf.npz`, `corrected\`, `verify\`).
 
-已在 Windows 11 + Python 3.12 实测：三段数值与 Linux 完全一致（`p_IRF=0.638353+0.708662i`、
-两个 cube 的 τφ 2995.4 / 3360.2 ps），自检 15/15 PASS。
+Verified on Windows 11 + Python 3.12: all three numeric results are identical to Linux
+(`p_IRF=0.638353+0.708662i`, τφ = 2995.4 / 3360.2 ps for the two cubes), 15/15 checks PASS.
 
-> Windows 控制台是 cp936，脚本里已把 stdout 设成 `errors='replace'`，不会因为 `−`、`ω` 之类字符报
-> UnicodeEncodeError；`run_all.bat` 会 `chcp 65001`，中文显示正常。
+> The Windows console uses cp936. The scripts set stdout to `errors='replace'`, so characters
+> such as `−` or `ω` cannot raise UnicodeEncodeError, and `run_all.bat` runs `chcp 65001` so
+> Chinese text displays correctly.
 
-
-## 相图输出（stage 3）
+## Phasor figures (stage 3)
 
 ```
 python3 scripts/plot_phasor.py --indir out/corrected --out out/figs
 ```
 
-每个 cube 出一张双联图：**(a) 原始相图 / (b) p_IRF 修正后相图**，PNG（300 dpi）+ 矢量 PDF。
+One two-panel figure per cube: **(a) raw phasor / (b) phasor after p_IRF correction**, as PNG
+(300 dpi) plus vector PDF.
 
-- 图元沿用组内既有相量图（`FLIM_Exports/animal_hist/plot_phasor_density.py`）：
-  白→青→深蓝的对数密度（`#FFFFFF→#D6EFF3→#7FD8E4→#00BCD4→#0E6E86→#1a3a5c`）、
-  灰色虚线通用半圆、沿弧外侧的 2–6 ns 标注、白圈标出中位相量并标寿命（ps）。
-- 唐组规格：单面板 9×9 cm、Arial 轴标题 14 pt 粗、刻度 13 pt 朝外、无网格、无总标题；两栏共用一根色条（`Photons per bin (log)`；`--weight pixels` 时为 `Pixels per bin (log)`）。
-- 两栏共用坐标范围（取两组数据 99.9% 分位的并集，取整到 0.02），可直接对读位移。
-- 密度为 130×130 二维直方图，色标 vmax 取占据 bin 的 99.5 分位。
-- **加权口径**：默认 `--weight photons`，每个像素按自身总光子数加权（色条＝该 bin 内的光子数）；
-  `--weight pixels` 为每像素等权（色条＝像素数）。白圈与 ps 标签始终是逐像素中位点，不随加权改变。
-- 光子加权会改变色标幅度（如 kidney 的 vmax 由 170 px 变为 5.3e4 photons），峰位仅在低光子像素多的样品上移动。
+- Styling follows the group's existing phasor figures
+  (`FLIM_Exports/animal_hist/plot_phasor_density.py`): log density ramp
+  white → cyan → deep blue (`#FFFFFF→#D6EFF3→#7FD8E4→#00BCD4→#0E6E86→#1a3a5c`), a grey dashed
+  universal semicircle, 2–6 ns labels outside the arc, and a white ring marking the median
+  phasor with its lifetime in ps.
+- Tang-group spec: single panel 9×9 cm, Arial axis titles 14 pt bold, tick labels 13 pt
+  pointing outward, no grid, no overall title; both panels share one colour bar
+  (`Photons per bin (log)`, or `Pixels per bin (log)` with `--weight pixels`).
+- Both panels share the same axis range (union of the 99.9th percentiles of both data sets,
+  rounded to 0.02), so the shift can be read directly.
+- Density is a 130×130 2-D histogram; the colour scale vmax is the 99.5th percentile of
+  occupied bins.
+- **Weighting**: the default is `--weight photons`, weighting each pixel by its total photon
+  count (the colour bar is photons per bin); `--weight pixels` weights every pixel equally
+  (colour bar = pixel count). The white ring and the ps label are always per-pixel medians and
+  do not change with weighting.
+- Photon weighting changes the colour-scale magnitude (e.g. kidney vmax goes from 170 px to
+  5.3e4 photons); the peak position only moves for samples with many low-photon pixels.
 
-输出：`out/figs/<cube>_phasor.png` / `.pdf`。
+Outputs: `out/figs/<cube>_phasor.png` / `.pdf`.
 
-## 快速开始
+## Quick start
 
 ```bash
-# stage 1：解 p_IRF
+# stage 1: solve p_IRF
 python3 scripts/solve_pirf.py --ref data/nadh_ref.sdt --ch 0 --tau 0.434 \
         --b auto --bins 64 --out out/pirf.npz
 
-# stage 2：应用到 cube（--cube 可重复）
+# stage 2: apply to cubes (--cube may be repeated)
 python3 scripts/apply_pirf.py --pirf out/pirf.npz \
         --cube data/kidney-lbtene-fiber-highphoto.sdt \
         --cube data/kidney-aki-lbtene-fiber-highphoto.sdt \
         --out out/corrected --block 0 --b auto --min-photons auto --tau-mode discrete
 
-# 自检
+# self-check
 python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
         --cube data/kidney-lbtene-fiber-highphoto.sdt \
         --cube data/kidney-aki-lbtene-fiber-highphoto.sdt \
         --tau 0.434 --b auto --ch 0 --workdir /tmp/verify
 ```
 
-本包参考样品的输出应当逐位等于：
+With the bundled reference sample the outputs should match these values bit for bit:
 
 ```
 p_ref  = +0.498374+0.787869i
@@ -96,55 +111,63 @@ p_true = +0.963477+0.164626i
 p_IRF  = +0.638353+0.708662i   |p|=0.953780   t0=1667.4 ps   t_peak=1759.0 ps
 ```
 
-## 参数
+## Parameters
 
 ### stage 1 `solve_pirf.py`
 
-| 参数 | 含义 |
+| Option | Meaning |
 |---|---|
-| `--ref` | 参考样品 `.sdt`。要求单指数、τ 已知、与样品**同波长、同路由通道、同重频、同计数率**。多指数参考会把自己的异质性扣进 `p_IRF`。 |
-| `--ch` | 路由通道序号（0 起）。同一文件 ch0 与 ch2 的 t0 可差 270 ps、τ 差 20%，选错等于用错 IRF。 |
-| `--tau` | 参考的真实寿命 (ns)。**输入假设，不是拟合值**；代码用它生成 `h_k=e^(−kΔT/τ)` 得到 `p_true`。 |
-| `--b` | 每细通道本底 (counts/ch) 或 `auto`。`auto` = 峰前 −0.6 ns 窗（样本不足退到 −0.3 ns）内 99.9 分位截尾后的均值。 |
-| `--bins` | 相量网格点数，必须整除细通道数。省略 = 原生 4096。决定 `ΔT = n/bins · dt` 与 `ω = 2π/T`。 |
-| `--out` | 输出 npz：`p_irf / p_ref / p_true / y_coarse / meta`（meta 含 md5、bins、τ、b、t0、t_peak、ω、T）。 |
+| `--ref` | Reference sample `.sdt`. It must be single-exponential with a known τ, acquired at the **same wavelength, routing channel, repetition rate and count rate** as the sample. A multi-exponential reference folds its own heterogeneity into `p_IRF`. |
+| `--ch` | Routing channel index (0-based). In the same file, ch0 and ch2 can differ by 270 ps in t0 and 20 % in τ; picking the wrong one means using the wrong IRF. |
+| `--tau` | True lifetime of the reference (ns). This is an **input assumption, not a fit**; the code uses it to build `h_k=e^(−kΔT/τ)` and hence `p_true`. |
+| `--b` | Background per fine channel (counts/ch), or `auto`. `auto` = mean of the −0.6 ns window before the peak (falls back to −0.3 ns when the sample is short) after clipping at the 99.9th percentile. |
+| `--bins` | Number of phasor grid points; must divide the number of fine channels. Omitted = native 4096. Sets `ΔT = n/bins · dt` and `ω = 2π/T`. |
+| `--out` | Output npz: `p_irf / p_ref / p_true / y_coarse / meta` (meta holds md5, bins, τ, b, t0, t_peak, ω, T). |
 
 ### stage 2 `apply_pirf.py`
 
-| 参数 | 含义 |
+| Option | Meaning |
 |---|---|
-| `--pirf` | stage 1 的 npz，`p_IRF` 的唯一来源，不重解。 |
-| `--cube` | 图像 `.sdt`，可重复。必须三维 `(H,W,bins)`，且 `T` 与 npz 的 `T` 差 ≤0.02 ns。 |
-| `--block` | 用哪个 block 作图像。多 block 文件里通常只有 block 0 是 `(512,512,256)`。 |
-| `--b` | 每像素本底。`auto` = 前 3 个 bin 的中位数（与 stage 1 的 `auto` 算法不同）。 |
-| `--min-photons` | mask 阈值（光子数）。`auto` = 非零像素光子数的中位数。 |
-| `--tau-mode` | `discrete`（默认，见下节）或 `continuous`（连续公式，与早期分析口径对齐）。 |
-| `--out` | 输出目录：每 cube 一个 npz（`G_raw/S_raw/G/S/tau_ph_ps/r/photons/mask/tau_mode`）+ `summary.csv`。 |
+| `--pirf` | The stage 1 npz — the only source of `p_IRF`; it is never re-solved. |
+| `--cube` | Image `.sdt`, may be repeated. Must be 3-D `(H,W,bins)`, and its `T` must be within 0.02 ns of the npz `T`. |
+| `--block` | Which block to use as the image. In multi-block files usually only block 0 is `(512,512,256)`. |
+| `--b` | Background per pixel. `auto` = median of the first 3 bins (a different rule from stage 1's `auto`). |
+| `--min-photons` | Mask threshold in photons. `auto` = median photon count over non-zero pixels. |
+| `--tau-mode` | `discrete` (default, see below) or `continuous` (continuous formula, matches earlier analyses). |
+| `--out` | Output directory: one npz per cube (`G_raw/S_raw/G/S/tau_ph_ps/r/photons/mask/tau_mode`) plus `summary.csv`. |
 
-## τφ 口径
+## The τφ convention
 
-`--tau-mode discrete`（默认）用离散相量模型建 τ–角度查找表后插值反演，结果与网格无关
-（64 格与 256 格差 ≤2 ps）：格子越粗、寿命越短，连续公式
-`τφ = tan(½·atan2(S, G−0.5))/ω` 与离散采样越不闭合（0.434 ns 时 64 格偏低 21%，2.9 ns 偏低 3.3%）。
-`--tau-mode continuous` 保留该连续解，用于与早期分析口径对齐；`G/S/r/mask` 两种口径完全相同。
+`--tau-mode discrete` (default) builds a τ–angle lookup table from the discrete phasor model
+and inverts it by interpolation, so the result is grid-independent (64 vs 256 bins differ by
+≤2 ps). The coarser the grid and the shorter the lifetime, the more the continuous formula
+`τφ = tan(½·atan2(S, G−0.5))/ω` departs from discrete sampling (21 % low at 0.434 ns with 64
+bins, 3.3 % low at 2.9 ns). `--tau-mode continuous` keeps that continuous solution for
+compatibility with earlier analyses; `G/S/r/mask` are identical in both modes.
 
-## 判据
+## Acceptance criteria
 
-反解出来的 `p_IRF` 能不能采信，看三条：
+Whether a solved `p_IRF` can be trusted comes down to three checks:
 
-1. `|p_IRF|` 接近 1。IRF 越窄越接近；本包参考 `|p|=0.9538`，等效高斯宽度 `σ_eq=612 ps`。
-2. 参考与样品条件一致：同波长、同路由通道、同重频、同计数率；参考样品取单指数、寿命已知的染料，
-   本包基准为 NADH（500 µM，800 nm，ch0，τ_ref = 434 ps）。
-3. 同组一致性：同波长、同通道的多组数据各自反解，`|p_IRF|` 跨度应 <2%、`t0` 跨度 <50 ps。
+1. `|p_IRF|` close to 1 — the narrower the IRF, the closer. The bundled reference gives
+   `|p|=0.9538`, equivalent Gaussian width `σ_eq=612 ps`.
+2. Reference and sample measured under the same conditions: same wavelength, routing channel,
+   repetition rate and count rate; the reference must be a single-exponential dye of known
+   lifetime. This package's baseline is NADH (500 µM, 800 nm, ch0, τ_ref = 434 ps).
+3. Consistency within a group: solve each data set at the same wavelength and channel
+   separately; `|p_IRF|` should vary by <2 % and `t0` by <50 ps.
 
-## 使用注意
+## Usage notes
 
-- 一个 `.sdt` 里可能存多条路由曲线，按 `--ch` 指定所用的那条（本包参考数据用 ch0）。
-- 解参考与解样品必须同 `--bins`。
-- `t0` 按峰位差平移：`t0_data = tpk_data + (t0_std − tpk_std)`，要求参考与样品的 IRF 同形。
-- stage 2 的 `--b auto` 用前 3 个 bin；峰前有散射拖尾时改用手动 `--b`。
+- One `.sdt` may contain several routing curves; select the one you used with `--ch` (the
+  bundled reference data uses ch0).
+- Solving the reference and solving samples must use the same `--bins`.
+- `t0` is shifted by the peak difference: `t0_data = tpk_data + (t0_std − tpk_std)`, which
+  assumes the reference and sample IRFs have the same shape.
+- Stage 2 `--b auto` uses the first 3 bins; if there is a scatter tail before the peak, set
+  `--b` manually.
 
-## 验证
+## Verification
 
 ```bash
 python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
@@ -153,33 +176,39 @@ python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
         --tau 0.434 --b auto --ch 0 --workdir /tmp/verify
 ```
 
-覆盖：圆周卷积下 `p_IRF` 还原、跨网格偏差、非法参数报错、`p_IRF·p_true=p_ref` 恒等式、逐像素除法自洽、mask 与几何量一致。
+Coverage: `p_IRF` recovery under circular convolution, cross-grid deviation, error handling for
+invalid parameters, the identity `p_IRF·p_true=p_ref`, per-pixel division self-consistency, and
+mask/geometry agreement.
 
-## 数据
+## Data
 
-`data/` 里是三个 Becker & Hickl `.sdt`，随包提供以便逐位复现上面的基准值（33 MB）：
+`data/` holds three Becker & Hickl `.sdt` files shipped with the package so the baseline values
+above can be reproduced bit for bit (33 MB):
 
-| 文件 | 内容 | 用途 | md5 |
+| File | Content | Purpose | md5 |
 |---|---|---|---|
-| `nadh_ref.sdt` | NADH，500 µM，800 nm，ch0 | stage 1 参考样品 | `4894addb…` |
-| `kidney-lbtene-fiber-highphoto.sdt` | 肾组织 cube，512×512×64 | stage 2 示例 | `5640218a…` |
-| `kidney-aki-lbtene-fiber-highphoto.sdt` | AKI 组 cube，512×512×64 | stage 2 示例 | `af6d7ec2…` |
+| `nadh_ref.sdt` | NADH, 500 µM, 800 nm, ch0 | stage 1 reference | `4894addb…` |
+| `kidney-lbtene-fiber-highphoto.sdt` | kidney tissue cube, 512×512×64 | stage 2 example | `5640218a…` |
+| `kidney-aki-lbtene-fiber-highphoto.sdt` | AKI group cube, 512×512×64 | stage 2 example | `af6d7ec2…` |
 
-两份组织 cube 只用于验证算法链路，不代表任何生物学结论（组别标签未在代码里使用）。
-换成自己的数据时：参考与样品必须**同波长、同路由通道、同重频、同计数率**，
-并把 `--ch` / `--tau` / `--b` 按自己的采集条件填对。
+The two tissue cubes only exercise the algorithm; they do not support any biological conclusion
+(group labels are never used in the code). With your own data, the reference and samples must
+share **wavelength, routing channel, repetition rate and count rate**, and `--ch` / `--tau` /
+`--b` must match your acquisition settings.
 
-## 跨平台
+## Cross-platform
 
-- Linux / WSL / Windows 均可；`plot_phasor.py` 按 Windows → macOS → Linux 顺序找 Arial，
-  找不到时退回 DejaVu Sans 并打印告警（版面尺寸不变，字宽略有差异）。
-- 出图两栏（原始 / 校正）共用同一个 `LogNorm`，色标可直接对读。
-- 已实测：Linux + Python 3.12 与 Windows 11 + Python 3.12 均为 15/15 PASS，
-  三段数值逐位一致（`p_IRF=+0.638353+0.708662i`，τφ 2995.4 / 3360.2 ps）。
+- Linux / WSL / Windows all work. `plot_phasor.py` looks for Arial in the order
+  Windows → macOS → Linux and falls back to DejaVu Sans with a warning (layout size unchanged,
+  glyph widths differ slightly).
+- Both panels (raw / corrected) share one `LogNorm`, so colour scales are directly comparable.
+- Measured: Linux + Python 3.12 and Windows 11 + Python 3.12 both give 15/15 PASS, with
+  identical numbers (`p_IRF=+0.638353+0.708662i`, τφ 2995.4 / 3360.2 ps).
 
-## 引用
+## Citation
 
-若在论文或报告中使用了本工具，请按软件引用（版本号请写实际使用的 tag）：
+If you use this tool in a paper or report, please cite the software (use the tag you actually
+ran):
 
 ```bibtex
 @software{flim_pirf,
@@ -192,10 +221,11 @@ python3 scripts/verify_pipeline.py --ref data/nadh_ref.sdt \
 }
 ```
 
-GB/T 7714：dorian98Y. flim-pirf: p_IRF 相量矫正工具（版本 1.0.0）[CP/OL]. 2026-11-30
-[2026-11-30]. https://github.com/dorian98Y/flim-pirf.
+GB/T 7714: dorian98Y. flim-pirf: p_IRF phasor correction for FLIM (version 1.0.0) [CP/OL].
+2026-11-30 [2026-11-30]. https://github.com/dorian98Y/flim-pirf.
 
-## 许可证
+## License
 
-代码 **Apache-2.0**，见 `LICENSE`（含显式专利授权；再分发时保留 `NOTICE`，修改过的文件需标注）。
-`data/` 下的实验数据仅授权用于复现本包结果；其他用途请先联系作者。
+Code is **Apache-2.0**, see `LICENSE` (includes an explicit patent grant; keep `NOTICE` when
+redistributing, and mark modified files). The experimental data under `data/` is licensed only
+for reproducing the results of this package; contact the author for other uses.
